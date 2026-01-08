@@ -11,12 +11,12 @@
         {%- for i in projectItems -%}
             {%- set projectItem = [projectPath, i]|reply_path -%}
             {%- set projectItemNameQUuid = [projectItem, uuids.projectNameQUuid]|reply_path -%}
-            {%- set projectItemNameReply = repliesMap[projectItemNameQUuid]|reply_str_value -%}
+            {%- set projectItemNameReply = repliesMap[projectItemNameQUuid] -%} {# CAS - integration queation #}
 
             {%- set projectItemNumberQUuid = [projectItem, uuids.projectNumberQUuid]|reply_path -%}
             {%- set projectItemNumberReply = repliesMap[projectItemNumberQUuid]|reply_str_value -%}
               <li> 
-                <strong>{{ projectItemNameReply if projectItemNameReply else "(no name given)" }}{{ " - " + projectItemNumberReply if projectItemNumberReply}} </strong>
+                <strong>{{ macros.integrationCAS(projectItemNameReply) if projectItemNameReply else "(no name given)" }}{{ " - " + projectItemNumberReply if projectItemNumberReply}} </strong> {# CAS - integration queation #}
                 {%- set projectCostPath = [projectItem, uuids.costQUuid]|reply_path -%}
                 {%- set projectCostItems = repliesMap[projectCostPath]|reply_items -%}
 
@@ -262,7 +262,7 @@
       {%- set names = [] -%}
       {%- for i in contributors -%}
         {%- set roles = repliesMap[[contributorsPath, i, uuids.contributorRoleQUuid]|reply_path]|reply_items -%}
-        {%- set name = repliesMap[[contributorsPath, i, uuids.contributorNameQUuid]|reply_path]|reply_str_value -%}
+        {%- set name = repliesMap[[contributorsPath, i, uuids.contributorNameQUuid]|reply_path] -%} {# CAS - integration queation #}
         {%- if contributorRoleAUuid in roles and name -%}
           {%- do names.append(name) -%}
         {%- endif -%}
@@ -270,14 +270,17 @@
       {%- set nNames = names|length -%}
       {%- if nNames > 0 -%}
         <p>
-          {%- if nNames > 2 -%}
-            {{ names[0:-1]|join(", ") }}, and {{ names[-1] }} are {{ responsibility }}
-          {%- elif nNames == 2 -%}
-            {{ names[0] }} and {{ names[1] }} are {{ responsibility }}
-          {%- else -%}
-            {{ names[0] }} is {{ responsibility }}
-          {%- endif %}
-        </p>
+        {# new code for CAS - integration question #}
+         {%- if nNames > 2 -%}
+           {%- for name in names[0:-1] -%}
+             {{ macros.integrationCAS(name) }}{% if not loop.last %}, {% endif %}
+           {%- endfor -%}, and {{ macros.integrationCAS(names[-1]) }} are {{ responsibility }}
+         {%- elif nNames == 2 -%}
+           {{ macros.integrationCAS(names[0]) }} and {{ macros.integrationCAS(names[1]) }} are {{ responsibility }}
+         {%- else -%}
+           {{ macros.integrationCAS(names[0]) }} is {{ responsibility }}
+         {%- endif %}
+       </p>  <br>
       {%- endif -%}
     {%- endmacro -%}
     {# Project managers #}

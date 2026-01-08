@@ -281,7 +281,7 @@
           {% if isPublishedDataAUuid == uuids.isPublishedDataNoAUuid %}
             (not published)
           {% elif isPublishedDataAUuid == uuids.isPublishedDataYesAUuid %}
-            (published)
+            (will be published)
           {%- set prefix = [isPublishedDataPath, uuids.isPublishedDataYesAUuid]|reply_path -%}
           {# Distributions #}
           {% set distrosPath = [prefix, uuids.publishedDistrosQUuid]|reply_path -%}
@@ -458,19 +458,19 @@
           {%- endif -%}
           {%- endif -%}
           
-          {# When published #}
+          {# When published #} {# CAS - added missing "be" in all following  sentences#}
           {%- set publishedWhenPath = [isPublishedDataPath, uuids.isPublishedDataYesAUuid, uuids.publishedWhenQUuid]|reply_path -%}
           {%- set publishedWhenAUuid = repliesMap[publishedWhenPath]|reply_str_value -%}
           {%- if publishedWhenAUuid == uuids.publishedWhenSoonAUuid %}
-            <br>The dataset will published as soon as possible after collecting it.
+            <br>The dataset will be published as soon as possible after collecting it. 
           {%- elif publishedWhenAUuid == uuids.publishedWhenCleanupAUuid %}
-            <br>The dataset will published after initial cleanup.
+            <br>The dataset will be published after initial cleanup.
           {%- elif publishedWhenAUuid == uuids.publishedWhenFinishedAUuid %}
-            <br>The dataset will published after all our processing has finished.
+            <br>The dataset will be published after all our processing has finished.
           {%- elif publishedWhenAUuid == uuids.publishedWhenWrappedAUuid %}
-            <br>The dataset will published when the {{globals.projects}} {{globals.projectsIsAre}} wrapped up.
+            <br>The dataset will be published when the {{globals.projects}} {{globals.projectsIsAre}} wrapped up.
           {%- elif publishedWhenAUuid == uuids.publishedWhenEmbargoAUuid %}
-            <br>The dataset will published after an embargo.
+            <br>The dataset will be published after an embargo.
           {%- endif %}
         </li>
       {%- endfor -%}

@@ -7,7 +7,7 @@
     {%- set projects = [] -%}
     {%- for projectItem in projectsItems -%}
       {%- set projectPrefix = [projectsPath, projectItem]|reply_path -%}
-      {%- set projectName = repliesMap[[projectPrefix, uuids.projectNameQUuid]|reply_path]|reply_str_value -%}
+      {%- set projectName = repliesMap[[projectPrefix, uuids.projectNameQUuid]|reply_path] -%} {# CAS - integration question #}
       {%- set projectAcronym = repliesMap[[projectPrefix, uuids.projectAcronymQUuid]|reply_path]|reply_str_value -%}
       {%- set projEthicalApprovalPath = [projectPrefix, uuids.projEthicalApprovalQUuid]|reply_path -%}
       {%- set projEthicalApprovalAUuid = repliesMap[projEthicalApprovalPath]|reply_str_value -%}
@@ -57,7 +57,7 @@
       <ul>
       {%- for project in projects -%}
         <li>
-          <strong>{{ project.name }}</strong> {% if project.acronym %}({{ project.acronym }}) {% endif %}
+          <strong>{{ macros.integrationCAS(project.name) }}</strong> {% if project.acronym %}({{ project.acronym }}) {% endif %} {# CAS - integration question #}
           {% if project.authorities|length > 0 %}
           <ul>
             {% for authority in project.authorities %}

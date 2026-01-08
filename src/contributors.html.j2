@@ -8,7 +8,7 @@
   {% set contributors = [] %}
   {%- for contributor in contributorsItems -%}
     {%- set pathPrefix = [contributorsPath, contributor]|reply_path ~ "." -%}
-    {%- set contributorName = repliesMap[pathPrefix ~ uuids.contributorNameQUuid]|reply_str_value -%}
+    {%- set contributorName = repliesMap[pathPrefix ~ uuids.contributorNameQUuid] -%} {#CAS - changed to integration question#}
     {%- set contributorEmail = repliesMap[pathPrefix ~ uuids.contributorEmailQUuid]|reply_str_value -%}
     {%- set contributorOrcid = repliesMap[pathPrefix ~ uuids.contributorOrcidQUuid] -%}
     {%- set contributorRoles = repliesMap[pathPrefix ~ uuids.contributorRoleQUuid]|reply_items -%}
@@ -31,26 +31,31 @@
   {%- endfor -%}
 
   {%- if contributors|length > 0 -%}
+ {# new code for CAS fork #}
   <ul>
   {% for contributor in contributors %}
-    <li class="contributor">
-      <span class="name">{{ contributor.name }}</span>
-      {%- if contributor.email and contributor.orcid %}
-        <br>{{ macros.formatEmail(contributor.email) }}, {{ macros.formatOrcid(contributor.orcid) }}
-      {%- elif contributor.email %}
-        <br>{{ macros.formatEmail(contributor.email) }}
-      {%- elif contributor.orcid %}
-        <br>{{ macros.formatOrcid(contributor.orcid) }}
-      {%- endif -%}
-      {%- if contributor.roles|length > 0 %}
-        <br>{% if contributor.roles|length == 1 %}Role{% else %}Roles{% endif %}: {% for role in contributor.roles %}<span class="role">{{ role }}</span>{% if not loop.last %}, {% endif %}{% endfor %}
-      {%- endif %}
+   <li>
+     <b> {{ macros.integrationCAS(contributor.name) }} </b> 
       {%- if contributor.affiliation %}
-        <br>Affiliation: <span class="affiliation">{{ macros.integrationROR(contributor.affiliation) }}</span>
+       {{ macros.integrationROR(contributor.affiliation) }}
       {%- endif %}
-    </li>
+      {%- if contributor.email and contributor.orcid %}
+        <b> {{ macros.formatOrcid(contributor.orcid) }} {{ macros.formatEmail(contributor.email) }}</b><br>
+      {%- elif contributor.orcid %}
+        <b> {{ macros.formatOrcid(contributor.orcid) }}</b><br>
+      {%- elif contributor.email %}
+        <b> {{ macros.formatEmail(contributor.email) }}</b><br>
+    
+      {%- endif -%} 
+      {%- if contributor.roles|length > 0 %} 
+        {% if contributor.roles|length == 1 %}Role{% else %}Roles{% endif %}: {% for role in contributor.roles %}<span class="role">{{role}}</span>
+         {% if not loop.last %}, {% endif %}{% endfor %}
+      {%- endif %}
+      
+    </li> <br>
   {% endfor %}
-  </ul>
+  </ul> 
+  
   {%- elif dc.qtn.created_by -%}
   <ul>
     <li class="contributor">

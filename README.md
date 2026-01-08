@@ -37,68 +37,55 @@ Adapted for CAS by
 * **Tereza Kolmačková** <[kolmackova@knav.cz](mailto:kolmackova@knav.cz)>
   * ORCID: [0000-0003-0829-0770](https://orcid.org/0000-0003-0829-0770/)
 
-
 ## Changelog
 
-### 2.0.10 & 2.0.11
-- Fixed ROR interation do Contributors is Word
+### 2.1.0
+- new fork - based on GACR DMP 1.1.14
+- all changes for CAS fork implemented again
+
+### 2.0.11
+
+- Fixed ROR interation in Contributors in Word
 - released 2025-12-17
 
-### 2.0.9
-- Fixed macro for ASEP integrations
+### 2.0.9 & 2.0.10
+
+- Fixed marcro for ASEP integration
 - released 2025-10-22
 
 ### 2.0.8
+
 - Updated according to fw:common-horizon-europe-dmp:1.16.0 - 1.17.0 - 1.18.0
 - released 2025-10-10
 
 ### 2.0.7
-- Deleted reference X non-reference datasets
-- Fixed Contributor roles (in ch. 4 Allocation of resources)
-- released 2025-08-25
 
-### 2.0.6
 - Updated according to fw:common-horizon-europe-dmp:1.15.0
 - released 2025-08-01
 
-### 2.0.5
+### 2.0.6
+
 - Minor changes in contributors and 02-1-findable.html.j2
 - released 2025-07-23
 
-### 2.0.4
+
+### 2.0.5
+
 - Fixed projects reply in Ethics
 
-### 2.0.3
+### 2.0.4
+
 - Updated according to fw:common-horizon-europe-dmp:1.14.0
 
-### 2.0.2
+### 2.0.2 & 2.0.3
+
 - Added ORCID integration
 
+
 ### 2.0.1
+
 - Updated Knowledge Models
 
 ### 2.0.0
-- Adapted for CAS
 
-### 1.1.2
-- Changed images in MS Word template to JPG format, release 1.1.2
-
-### 1.1.1
-- Updated template README, release 1.1.1
-
-### 1.1.0
-- Update to metamodel v16, optimize MS Word template, release 1.1.0
-
-### 1.0.0
-- First official release
-
-### 0.1.1
-
-- Updated MS Word template to better match with PDF version
-- Added page headers for PDF version
-- Small modifications in CSS styles
-
-### 0.1.0
-
-- Initial fork with  PDF, and Word formats. 
-- Horizon Europe logo replaced with GAČR one...
+- Adjusted for CAS

@@ -87,3 +87,8 @@
 {%- macro integrationValue(reply) -%}
     {{ reply.value.value.value }}
 {%- endmacro -%}
+
+{# Integrace CAS #}
+{%- macro integrationCAS(reply) -%}
+    {{ reply.value.value.value|markdown }}
+{%- endmacro -%}

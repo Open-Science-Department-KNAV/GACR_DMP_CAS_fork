@@ -7,10 +7,11 @@
 
   {% for projectsItem in projectsItems %}
     <div class="project">
-    {%- set projectNamePath = [projectsPath, projectsItem, uuids.projectNameQUuid]|reply_path -%}
-    {%- set projectName = repliesMap[projectNamePath]|reply_str_value -%}
+    {%- set projectNamePath = [projectsPath, projectsItem, uuids.projectNameQUuid]|reply_path -%} 
+    {%- set projectName = repliesMap[projectNamePath] -%} {#CAS - changed to integration question#}
+    {# new code for CAS: #}
     {%- if projectName -%}
-      <h3>{{ projectName }}</h3>
+      <h3>{{ macros.integrationCAS(projectName) }}</h3>
     {%- else -%}
       <h3 class="empty-value">(project name not given)</h3>
     {%- endif -%}
