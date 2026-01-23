@@ -1,8 +1,8 @@
 {
   "templateId": "document-template-gacr-cas",
   "organizationId": "053avzc18",
-  "version": "2.1.0",
-  "name": "GACR document template - CAS fork",
+  "version": "2.1.1",
+  "name": "GACR DMP - CAS fork",
   "description": "GACR - updated Horizon Europe DMP template",
   "license": "Apache-2.0",
   "metamodelVersion": "17.0",

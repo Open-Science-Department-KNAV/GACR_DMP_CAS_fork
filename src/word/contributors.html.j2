@@ -51,8 +51,8 @@
         {% if contributor.roles|length == 1 %}Role{% else %}Roles{% endif %}: {% for role in contributor.roles %}<span class="role">{{role}}</span>
          {% if not loop.last %}, {% endif %}{% endfor %}
       {%- endif %}
-      
-    </li> <br>
+
+    </li> 
   {% endfor %}
   </ul> 
   

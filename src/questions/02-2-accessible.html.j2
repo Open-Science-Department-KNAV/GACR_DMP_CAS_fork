@@ -220,12 +220,12 @@
             {%- set refDataPrefix = [refDataPath, i]|reply_path -%}
             {%- set refDataUsedPrefix = [refDataPrefix, uuids.refDataUseQUuid, uuids.refDataUseYesAUuid]|reply_path -%}
             {%- set refDataNamePath = [refDataPrefix, uuids.refDataNameQUuid]|reply_path -%}
-            {%- set refDataNameReply = repliesMap[refDataNamePath] -%}
+            {%- set refDataNameReply = repliesMap[refDataNamePath]|reply_str_value -%}
             {%- set refDataConditionsPath = [refDataUsedPrefix, uuids.refDataConditionsQUuid]|reply_path -%}
             {%- set refDataConditionsAUuid = repliesMap[refDataConditionsPath]|reply_str_value -%}
             {%- if refDataConditionsAUuid -%}
               <li>
-                <div>{{ macros.integrationFairSharing(refDataNameReply) }}</div>
+                <div>{{ refDataNameReply }}</div>
                 {% if refDataConditionsAUuid == uuids.refDataConditionsCC0AUuid -%}
                   It is freely available for any use (public domain or CC0).
                 {%- elif refDataConditionsAUuid == uuids.refDataConditionsCCBYAUuid -%}
@@ -242,12 +242,12 @@
             {%- set nrefDataPrefix = [nrefDataPath, i]|reply_path -%}
             {%- set nrefDataUsedPrefix = [nrefDataPrefix, uuids.nrefDataUseQUuid, uuids.nrefDataUseYesAUuid]|reply_path -%}
             {%- set nrefDataNamePath = [nrefDataPrefix, uuids.nrefDataNameQUuid]|reply_path -%}
-            {%- set nrefDataNameReply = repliesMap[nrefDataNamePath] -%}
+            {%- set nrefDataNameReply = repliesMap[nrefDataNamePath]|reply_str_value -%}
             {%- set nrefDataConditionsPath = [nrefDataUsedPrefix, uuids.nrefDataConditionsQUuid]|reply_path -%}
             {%- set nrefDataConditionsAUuid = repliesMap[nrefDataConditionsPath]|reply_str_value -%}
             {%- if nrefDataConditionsAUuid -%}
               <li>
-                <div>{{ macros.integrationFairSharing(nrefDataNameReply) }}</div>
+                <div>{{ nrefDataNameReply }}</div>
                 {% if nrefDataConditionsAUuid == uuids.nrefDataConditionsCC0AUuid -%}
                   It is freely available for any use (public domain or CC0).
                 {%- elif nrefDataConditionsAUuid == uuids.nrefDataConditionsCCBYAUuid -%}
@@ -458,19 +458,19 @@
           {%- endif -%}
           {%- endif -%}
           
-          {# When published #} {# CAS - added missing "be" in all following  sentences#}
+          {# When published #}
           {%- set publishedWhenPath = [isPublishedDataPath, uuids.isPublishedDataYesAUuid, uuids.publishedWhenQUuid]|reply_path -%}
           {%- set publishedWhenAUuid = repliesMap[publishedWhenPath]|reply_str_value -%}
           {%- if publishedWhenAUuid == uuids.publishedWhenSoonAUuid %}
-            <br>The dataset will be published as soon as possible after collecting it. 
+            <br>The dataset will published as soon as possible after collecting it.
           {%- elif publishedWhenAUuid == uuids.publishedWhenCleanupAUuid %}
-            <br>The dataset will be published after initial cleanup.
+            <br>The dataset will published after initial cleanup.
           {%- elif publishedWhenAUuid == uuids.publishedWhenFinishedAUuid %}
-            <br>The dataset will be published after all our processing has finished.
+            <br>The dataset will published after all our processing has finished.
           {%- elif publishedWhenAUuid == uuids.publishedWhenWrappedAUuid %}
-            <br>The dataset will be published when the {{globals.projects}} {{globals.projectsIsAre}} wrapped up.
+            <br>The dataset will published when the {{globals.projects}} {{globals.projectsIsAre}} wrapped up.
           {%- elif publishedWhenAUuid == uuids.publishedWhenEmbargoAUuid %}
-            <br>The dataset will be published after an embargo.
+            <br>The dataset will published after an embargo.
           {%- endif %}
         </li>
       {%- endfor -%}
