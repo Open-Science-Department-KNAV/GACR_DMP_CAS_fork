@@ -40,6 +40,10 @@ Adapted for CAS by
 
 ## Changelog
 
+### 2.2.0
+- Updated according to fw:common-horizon-europe-dmp:1.21.0
+- released 2026-05-04
+
 ### 2.1.1
 - Updated according to fw:common-horizon-europe-dmp:1.20.0
 - released 2026-01-21
