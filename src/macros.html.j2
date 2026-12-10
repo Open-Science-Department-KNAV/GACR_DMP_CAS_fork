@@ -1,62 +1,115 @@
 {# Formatting macros #}
+{# CAS - integration reply (ASEP); also works for a reply typed as plain text.
+   lines=false: inline HTML (paragraphs joined) - for names inside <strong>, <h3> and sentences.
+   lines=true: lines of the reply separated by <br> (a selected item keeps its markdown, a typed text is bold). #}
+{%- macro integrationCAS(o, lines=false) -%}
+  {%- if o._value is not none -%}
+    {%- if lines and '_raw' not in o -%}
+      <strong>{{ o._value }}</strong>
+    {%- elif lines -%}
+      {{ o._value|markdown|replace("</p>\n<p>", "<br>"|safe)|replace("</p><p>", "<br>"|safe)|replace("<p>", "")|replace("</p>", "")|trim }}
+    {%- else -%}
+      {{ o._value|markdown|replace("<p>", "")|replace("</p>", "")|trim }}
+    {%- endif -%}
+  {%- endif -%}
+{%- endmacro -%}
+
+{# CAS - only the name (first line) of an integration reply as inline HTML - for sentences.
+   A reply typed as plain text is returned in bold, same as a selected item. #}
+{%- macro integrationCASName(o) -%}
+  {%- if o._value is not none -%}
+    {%- if '_raw' in o -%}
+      {{ o._value.strip().replace("\r\n", "\n").split("\n")[0]|markdown|replace("<p>", "")|replace("</p>", "")|trim }}
+    {%- else -%}
+      <strong>{{ o._value }}</strong>
+    {%- endif -%}
+  {%- endif -%}
+{%- endmacro -%}
+
+{# CAS - only the name of a project from an integration reply as inline HTML - for sentences.
+   Like integrationCASName, but a trailing " - <project number>" on the first line is cut off
+   (the number is a link, or a single word with a digit). A reply typed as plain text is returned in bold. #}
+{%- macro integrationCASProjectName(o) -%}
+  {%- if o._value is not none -%}
+    {%- if '_raw' in o -%}
+      {%- set first = o._value.strip().replace("\r\n", "\n").split("\n")[0] -%}
+      {%- set parts = first.rsplit(" - ", 1) -%}
+      {%- if parts|length == 2 -%}
+        {%- set tail = parts[1]|trim -%}
+        {%- if "](" in tail or (" " not in tail and tail|length <= 25 and tail|select("in", "0123456789")|list|length > 0) -%}
+          {%- set first = parts[0] -%}
+        {%- endif -%}
+      {%- endif -%}
+      {{ first|markdown|replace("<p>", "")|replace("</p>", "")|trim }}
+    {%- else -%}
+      <strong>{{ o._value }}</strong>
+    {%- endif -%}
+  {%- endif -%}
+{%- endmacro -%}
+
 {%- macro formatEmail(email) -%}
   <span class="contact-email"><a href="mailto:{{ email }}">{{ email }}</a></span>
 {%- endmacro -%}
 
-{%- macro formatOrcid(reply) -%}
-  {%- if reply and reply.value.value.type == "IntegrationType" -%}
-    {%- if reply.value.value.raw -%}
-      {%- set replyObject = reply.value.value.raw -%}
-      <span class="contact-orcid">ORCID: <a href="https://orcid.org/{{ replyObject["orcid-id"] }}" target="_blank">{{ replyObject["orcid-id"] }}</a></span>
+{#- Integration replies of the data model (src/data/model.j2): an object with _value (the text of the
+    reply) and, when an item of the integration was selected, _raw (its data) -#}
+
+{%- macro orcid(o) -%}
+  {%- if o._value is not none and '_raw' in o -%}
+    {%- if o._raw -%}
+      <span class="contact-orcid">{% trans %}ORCID:{% endtrans %} <a href="https://orcid.org/{{ o._raw["orcid-id"] }}" target="_blank">{{ o._raw["orcid-id"] }}</a></span>
     {%- else -%}
       {# Extract ORCID number from the value string #}
-      {%- set value = reply.value.value.value %}
-      {%- set orcid = value.split('ORCID:')[-1].strip().split()[0]|replace("**", "")|markdown|replace("<p>", "")|replace("</p>", "") if 'ORCID:' in value else None %}
+      {%- set value = o._value %}
+      {%- set orcid = (value.split('ORCID:')[-1].split() or [''])[0]|replace("**", "")|markdown|replace("<p>", "")|replace("</p>", "") if 'ORCID:' in value else None %}
       {%- if orcid and orcid|length >= 15 -%}
-        <span class="contact-orcid">ORCID: {{ orcid }}</span>
+        <span class="contact-orcid">{% trans orcid=orcid %}ORCID: {{ orcid }}{% endtrans %}</span>
       {%- else -%}
-        <span class="contact-orcid">ORCID: Not found</span>
+        <span class="contact-orcid">{% trans %}ORCID: Not found{% endtrans %}</span>
       {%- endif -%}
     {%- endif -%}
-  {%- elif reply and reply.value.value.type == "PlainType" -%}
-    <span class="contact-orcid">ORCID: <a href="https://orcid.org/{{ reply.value.value.value }}" target="_blank">{{ reply.value.value.value }}</a></span>
+  {%- elif o._value is not none -%}
+    <span class="contact-orcid">{% trans %}ORCID:{% endtrans %} <a href="https://orcid.org/{{ o._value }}" target="_blank">{{ o._value }}</a></span>
   {%- endif -%}
 {%- endmacro -%}
 
-{%- macro integrationFairSharing(reply) -%}
-  {%- if reply and reply.value.value.type == "IntegrationType" -%}
-    {%- if reply.value.value.raw -%}
-      {%- set replyObject = reply.value.value.raw -%}
-      {%- if replyObject.doi -%}
-        <a href="https://doi.org/{{ replyObject.doi }}" target="_blank">{{ replyObject.name }}</a>
+{#- The text of an integration reply without a selected item: its first part, without bold -#}
+{%- macro _integrationText(o) -%}
+  {{ o._value.rsplit(" ![]")[0]|replace("**", "")|markdown|replace("<p>", "")|replace("</p>", "") }}
+{%- endmacro -%}
+
+{%- macro fairsharing(o) -%}
+  {%- if o._value is not none and '_raw' in o -%}
+    {%- if o._raw -%}
+      {%- if o._raw.doi -%}
+        <a href="https://doi.org/{{ o._raw.doi }}" target="_blank">{{ o._raw.name }}</a>
       {%- else -%}
-        <a href="https://fairsharing.org/{{ replyObject.id }}" target="_blank">{{ replyObject.name }}</a>
+        <a href="https://fairsharing.org/{{ o._raw.id }}" target="_blank">{{ o._raw.name }}</a>
       {%- endif -%}
     {%- else -%}
-      {{ reply.value.value.value.rsplit(" ![]")[0]|replace("**", "")|markdown|replace("<p>", "")|replace("</p>", "") }}
+      {{ _integrationText(o) }}
     {%- endif -%}
-  {%- elif reply and reply.value.value.type == "PlainType" -%}
-    {{ reply.value.value.value }}
+  {%- elif o._value is not none -%}
+    {{ o._value }}
   {%- endif -%}
 {%- endmacro -%}
 
-{%- macro integrationCrossref(reply) -%}
-  {%- if reply and reply.value.value.type == "IntegrationType" -%}
-    {%- if reply.value.value.raw -%}
-      {%- set replyObject = reply.value.value.raw -%}
-      <a href="{{ replyObject.uri }}" target="_blank">{{ replyObject.name }}</a>
+{%- macro crossref(o) -%}
+  {%- if o._value is not none and '_raw' in o -%}
+    {%- if o._raw -%}
+      <a href="{{ o._raw.uri }}" target="_blank">{{ o._raw.name }}</a>
     {%- else -%}
-      {{ reply.value.value.value.rsplit(" ![]")[0]|replace("**", "")|markdown|replace("<p>", "")|replace("</p>", "") }}
+      {{ _integrationText(o) }}
     {%- endif -%}
-  {%- elif reply and reply.value.value.type == "PlainType" -%}
-    {{ reply.value.value.value }}
+  {%- elif o._value is not none -%}
+    {{ o._value }}
   {%- endif -%}
 {%- endmacro -%}
 
-{%- macro integrationROR(reply) -%}
-  {%- if reply and reply.value.value.type == "IntegrationType" -%}
-    {%- if reply.value.value.raw -%}
-      {%- set item = reply.value.value.raw -%}
+{%- macro ror(o) -%}
+  {%- if o._value is not none and '_raw' in o -%}
+    {%- if o._raw -%}
+      {%- set item = o._raw -%}
       {% for name in item.names -%}
         {% if "ror_display" in name.types -%}
           <a href="{{ item.id }}" target="_blank">{{ name.value }}</a>
@@ -68,47 +121,145 @@
         {%- endif %}
       {%- endfor %}
     {%- else -%}
-      {{ reply.value.value.value.rsplit(" ![]")[0]|replace("**", "")|markdown|replace("<p>", "")|replace("</p>", "") }}
+      {{ _integrationText(o) }}
     {%- endif -%}
-  {%- elif reply and reply.value.value.type == "PlainType" -%}
-    {{ reply.value.value.value }}
+  {%- elif o._value is not none -%}
+    {{ o._value }}
   {%- endif -%}
 {%- endmacro -%}
 
-{%- macro integrationCurrency(reply) -%}
-  {%- if reply and reply.value.value.type == "IntegrationType" -%}
-    {%- if reply.value.value.raw -%}
-      {%- set replyObject = reply.value.value.raw -%}
-      {{replyObject.code}} ({{replyObject.name}})
+{%- macro currency(o) -%}
+  {%- if o._value is not none and '_raw' in o -%}
+    {%- if o._raw -%}
+      {{o._raw.code}} ({{o._raw.name}})
     {%- else -%}
-      {{ reply.value.value.value.rsplit(" ![]")[0]|replace("**", "")|markdown|replace("<p>", "")|replace("</p>", "") }}
+      {{ _integrationText(o) }}
     {%- endif -%}
-  {%- elif reply and reply.value.value.type == "PlainType" -%}
-    {{ reply.value.value.value }}
+  {%- elif o._value is not none -%}
+    {{ o._value }}
   {%- endif -%}
 {%- endmacro -%}
 
-{%- macro integrationLicense(reply) -%}
-  {%- if reply and reply.value.value.type == "IntegrationType" -%}
-    {%- if reply.value.value.raw -%}
-      {%- set replyObject = reply.value.value.raw -%}
-      {%- if replyObject.url -%}
-      <a href="{{ replyObject.url }}" target="_blank">{{ replyObject.name }}</a>
+{#- A short name of a FAIRsharing record (abbreviation, else name), or the text of the reply -#}
+{%- macro fairsharingLabel(o) -%}
+  {%- if o._raw and o._raw.abbreviation -%}
+    {{ o._raw.abbreviation }}
+  {%- elif o._raw and o._raw.name -%}
+    {{ o._raw.name }}
+  {%- elif o._value is not none and '_raw' in o -%}
+    {{ _integrationText(o)|striptags }}
+  {%- elif o._value is not none -%}
+    {{ o._value }}
+  {%- endif -%}
+{%- endmacro -%}
+
+{%- macro license(o) -%}
+  {%- if o._value is not none and '_raw' in o -%}
+    {%- if o._raw -%}
+      {%- if o._raw.url -%}
+      <a href="{{ o._raw.url }}" target="_blank">{{ o._raw.name }}</a>
       {%- else -%}
-      {{replyObject.name}}
+      {{ o._raw.name }}
       {%- endif -%}
     {%- endif -%}
-  {%- elif reply and reply.value.value.type == "PlainType" -%}
-    {{ reply.value.value.value }}
+  {%- elif o._value is not none -%}
+    {{ o._value }}
   {%- endif -%}
 {%- endmacro -%}
 
-{%- macro integrationValue(reply) -%}
-    {{ reply.value.value.value }}
+{#- A paragraph whose content may contain block elements, e.g. a sentence ending with an answer in
+    Markdown that has a list or several paragraphs:
+      {% call macros.para() %}...: {{ value|markdown }}{% endcall %}
+    The content is split into its top-level parts: every run of text becomes a paragraph (a lone "."
+    or "," is dropped), every block element stays as it is; without blocks it is a plain <p>. -#}
+{%- macro para() -%}
+  {%- set blocks = ['p', 'ul', 'ol', 'blockquote', 'pre', 'table', 'div', 'h4'] -%}
+  {%- set ns = namespace(rest=caller()|trim, parts=[]) -%}
+  {%- for _ in range(1000) -%}
+    {%- if not ns.rest -%}{%- break -%}{%- endif -%}
+    {#- the first block element of the rest -#}
+    {%- set first = namespace(i=-1, tag='') -%}
+    {%- for tag in blocks -%}
+      {%- for opening in ['<' ~ tag ~ '>', '<' ~ tag ~ ' '] -%}
+        {%- set i = ns.rest.find(opening) -%}
+        {%- if i >= 0 and (first.i < 0 or i < first.i) -%}
+          {%- set first.i = i -%}
+          {%- set first.tag = tag -%}
+        {%- endif -%}
+      {%- endfor -%}
+    {%- endfor -%}
+    {%- set text = ns.rest if first.i < 0 else ns.rest[:first.i] -%}
+    {%- if text|trim and text|trim not in ['.', ','] -%}
+      {%- do ns.parts.append('<p>'|safe ~ text|trim ~ '</p>'|safe) -%}
+    {%- endif -%}
+    {%- if first.i < 0 -%}{%- break -%}{%- endif -%}
+    {#- the end of that block element, counting nested elements of the same name -#}
+    {%- set closing = '</' ~ first.tag ~ '>' -%}
+    {%- set b = namespace(pos=first.i + 1, depth=1) -%}
+    {%- for _ in range(1000) -%}
+      {%- if b.depth == 0 -%}{%- break -%}{%- endif -%}
+      {%- set e = ns.rest.find(closing, b.pos) -%}
+      {%- set o = [ns.rest.find('<' ~ first.tag ~ '>', b.pos), ns.rest.find('<' ~ first.tag ~ ' ', b.pos)]|select('ge', 0)|list -%}
+      {%- if e < 0 -%}
+        {%- set b.pos = ns.rest|length -%}
+        {%- break -%}
+      {%- elif o and o|min < e -%}
+        {%- set b.depth = b.depth + 1 -%}
+        {%- set b.pos = o|min + 1 -%}
+      {%- else -%}
+        {%- set b.depth = b.depth - 1 -%}
+        {%- set b.pos = e + closing|length -%}
+      {%- endif -%}
+    {%- endfor -%}
+    {%- do ns.parts.append(ns.rest[first.i:b.pos]) -%}
+    {%- set ns.rest = ns.rest[b.pos:]|trim -%}
+  {%- endfor -%}
+  {{ ns.parts|join }}
 {%- endmacro -%}
 
+{#- Items joined into an enumeration: "A", "A and B", "A, B, and C" -#}
+{%- macro joinAnd(items) -%}
+  {%- if items|length > 2 -%}
+    {#- TRANSLATORS: the end of an enumeration of three or more items, e.g. "A, B, and C" -#}
+    {{ _("%(items)s, and %(last)s", items=items[:-1]|join(", "), last=items[-1]) }}
+  {%- elif items|length == 2 -%}
+    {#- TRANSLATORS: an enumeration of two items, e.g. "A and B" -#}
+    {{ _("%(first)s and %(last)s", first=items[0], last=items[1]) }}
+  {%- elif items|length == 1 -%}
+    {{ items[0] }}
+  {%- endif -%}
+{%- endmacro -%}
 
-{# Integrace CAS #}
-{%- macro integrationCAS(reply) -%}
-    {{ reply.value.value.value|markdown }}
+{#- Items joined into a negative enumeration after "neither": "A", "A nor B", "A, B, nor C" -#}
+{%- macro joinNor(items) -%}
+  {%- if items|length > 2 -%}
+    {#- TRANSLATORS: a negative enumeration of three or more items after "neither", e.g. "neither A, B, nor C" -#}
+    {{ _("%(items)s, nor %(last)s", items=items[:-1]|join(", "), last=items[-1]) }}
+  {%- elif items|length == 2 -%}
+    {#- TRANSLATORS: a negative enumeration of two items after "neither", e.g. "neither A nor B" -#}
+    {{ _("%(first)s nor %(last)s", first=items[0], last=items[1]) }}
+  {%- elif items|length == 1 -%}
+    {{ items[0] }}
+  {%- endif -%}
+{%- endmacro -%}
+
+{#- A date (and time) in the language of the document: month names and the order are
+    translated, as strftime only knows English ("%d %b %Y" / "%d %B %Y" in English) -#}
+{%- macro formatDate(value, full=false, time=false) -%}
+  {%- if value -%}
+    {%- set month = value|datetime_format("%m")|int -%}
+    {%- set day = value|datetime_format("%d") -%}
+    {%- set year = value|datetime_format("%Y") -%}
+    {%- if full -%}
+      {%- set months = [pgettext("month name in a date", "January"), pgettext("month name in a date", "February"), pgettext("month name in a date", "March"), pgettext("month name in a date", "April"), pgettext("month name in a date", "May"), pgettext("month name in a date", "June"), pgettext("month name in a date", "July"), pgettext("month name in a date", "August"), pgettext("month name in a date", "September"), pgettext("month name in a date", "October"), pgettext("month name in a date", "November"), pgettext("month name in a date", "December")] -%}
+      {#- TRANSLATORS: the order of a date with the full month name, e.g. "05 October 2026"; [day] (05), [day_number] (5), [month] (the name), [month_number] (10) and [year] can be used -#}
+      {%- set pattern = pgettext("date with a full month name", "[day] [month] [year]") -%}
+    {%- else -%}
+      {%- set months = [pgettext("short month name in a date", "Jan"), pgettext("short month name in a date", "Feb"), pgettext("short month name in a date", "Mar"), pgettext("short month name in a date", "Apr"), pgettext("short month name in a date", "May"), pgettext("short month name in a date", "Jun"), pgettext("short month name in a date", "Jul"), pgettext("short month name in a date", "Aug"), pgettext("short month name in a date", "Sep"), pgettext("short month name in a date", "Oct"), pgettext("short month name in a date", "Nov"), pgettext("short month name in a date", "Dec")] -%}
+      {#- TRANSLATORS: the order of a short date, e.g. "05 Oct 2026"; [day] (05), [day_number] (5), [month] (the short name), [month_number] (10) and [year] can be used -#}
+      {%- set pattern = pgettext("short date", "[day] [month] [year]") -%}
+    {%- endif -%}
+    {{ pattern|replace("[day_number]", day|int|string)|replace("[day]", day)|replace("[month_number]", month|string)|replace("[month]", months[month - 1])|replace("[year]", year) }}
+    {%- if time %} {{ value|datetime_format("%H:%M:%S") }}{% endif -%}
+  {%- endif -%}
 {%- endmacro -%}

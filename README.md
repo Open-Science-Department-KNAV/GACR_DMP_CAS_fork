@@ -40,6 +40,17 @@ Adapted for CAS by
 
 ## Changelog
 
+### 3.0.0
+
+- Updated according to muni.gacr-dmp:3.0.0
+- released 2026-12-10
+
+### 2.2.1
+
+- Updated according to fw:common-horizon-europe-dmp:1.21.1
+- better logo handling based on muni:gacr-dmp:1.2.0
+- released 2026-06-29
+
 ### 2.2.0
 - Updated according to fw:common-horizon-europe-dmp:1.21.0
 - released 2026-05-04
@@ -53,7 +64,7 @@ Adapted for CAS by
 - all changes for CAS fork implemented again
 
 ### 2.0.10 & 2.0.11
-- Fixed ROR interation do Contributors is Word
+- Fixed ROR interation in Contributors is Word
 - released 2025-12-17
 
 ### 2.0.9

@@ -1,82 +1,137 @@
+{#- data -#}
+{%- set producedDatasets = x.preservingData.producedDatasets -%}
+{%- set measured = x.creatingData.hasMeasuredData -%}
+{%- set allOpen = x.givingAccessToData.allOpenOverTime -%}
+{%- set coldStorage = x.preservingData.coldStorageDuringProject -%}
+{%- set validIntegrity = x.processingData.resultsIntegrityValidation -%}
+{%- set assignsLicence = x.creatingData.collectingMetadata.assignsLicence -%}
+{%- set whereRestrictions = x.creatingData.collectingMetadata.whereDataRestrictions -%}
+{%- set useRestrictions = x.creatingData.dataUseRestrictions -%}
+{%- set createsDictionary = x.creatingData.collectingMetadata.createsDictionary -%}
+{%- set monitorIntegrity = x.creatingData.monitorIntegrity -%}
+{%- set referenceData = x.preservingData.createsReferenceData -%}
 <div id="q-reusable" class="question">
   <div class="answer">
     {# Produced datasets #}
-    {%- set producedDataPath = [uuids.preservingCUuid, uuids.producedDataQUuid]|reply_path -%}
-    {%- set producedDataItems = repliesMap[producedDataPath]|reply_items -%}
-    {%- if producedDataItems|length > 0 -%}
-      <p>The metadata for our produced data will be kept as follows:
+    {%- if producedDatasets|length > 0 -%}
+      <p>{% trans %}The metadata for our produced data will be kept as follows:{% endtrans %}</p>
       <ul>
-      {%- for i in producedDataItems -%}
-        {%- set pathPrefix = [producedDataPath, i]|reply_path -%}
-        {%- set producedDataName = repliesMap[[pathPrefix, uuids.producedDataNameQUuid]|reply_path]|reply_str_value -%}
+      {%- for dataset in producedDatasets -%}
+        {%- set producedDataName = dataset.dataset._value -%}
         <li>
-          <strong>{{ producedDataName if producedDataName else "(no name given)" }}</strong>
+          <strong>{{ producedDataName if producedDataName else _("(no name given)") }}</strong>
           {# If will be published #}
-          {%- set isPublishedDataPath = [pathPrefix, uuids.isPublishedDataQUuid]|reply_path -%}
-          {%- set isPublishedDataAUuid = repliesMap[isPublishedDataPath]|reply_str_value -%}
-          {% if isPublishedDataAUuid == uuids.isPublishedDataNoAUuid %}
-            (not published)
-          {% elif isPublishedDataAUuid == uuids.isPublishedDataYesAUuid %}
-            (will be published)
+          {%- set isPublished = dataset.published._value -%}
+          {% if isPublished is false %}
+            {% trans %}(not published){% endtrans %}
+          {% elif isPublished is true %}
+            {% trans %}(will be published){% endtrans %}
           {% endif -%}
           {# How long will be stored + Metadata FAIRness #}
-          {%- set publishedDataHowLongPath = [pathPrefix, uuids.publishedDataHowLongQUuid]|reply_path -%}
-          {%- set publishedDataHowLongAUuid = repliesMap[publishedDataHowLongPath]|reply_str_value -%}
-          {%- set publishedDataMetadataPersistentPath = [pathPrefix, uuids.publishedDataMetadataPersistentQUuid]|reply_path -%}
-          {%- set publishedDataMetadataPersistentAUuid = repliesMap[publishedDataMetadataPersistentPath]|reply_str_value -%}
-          {%- if publishedDataHowLongAUuid or (publishedDataMetadataPersistentAUuid == uuids.publishedDataMetadataPersistentYesAUuid) %}
-            {% if publishedDataHowLongAUuid == uuids.publishedDataHowLongTechnicalAUuid -%}
-              <span class="separator">&ndash;</span> This data set will be kept available as long as technically possible.
-            {%- elif publishedDataHowLongAUuid == uuids.publishedDataHowLongLegalAUuid -%}
-              <span class="separator">&ndash;</span> This data set will be kept available until it needs to be deleted for legal, contractual or regulatory reasons.
-            {%- elif publishedDataHowLongAUuid == uuids.publishedDataHowLongFixedAUuid -%}
-              {%- set publishedDataHowLongFixedPath = [publishedDataHowLongPath, uuids.publishedDataHowLongFixedAUuid, uuids.publishedDataHowLongFixedQUuid]|reply_path -%}
-              {%- set publishedDataHowLongFixed = repliesMap[publishedDataHowLongFixedPath]|reply_str_value -%}
-              <span class="separator">&ndash;</span> This data set will be kept available for a fixed period (prepaid){{ " of: " ~ publishedDataHowLongFixed|dot if publishedDataHowLongFixed else "." }}
+          {%- set retention = dataset.retention -%}
+          {%- set metadataPersistent = dataset.persistentMetadata._value is true -%}
+          {%- if retention._value or metadataPersistent %}
+            {% if retention._value == 'asLongAsPossible' -%}
+              <span class="separator">&ndash;</span> {% trans %}This data set will be kept available as long as technically possible.{% endtrans %}
+            {%- elif retention._value == 'untilDelete' -%}
+              <span class="separator">&ndash;</span> {% trans %}This data set will be kept available until it needs to be deleted for legal, contractual or regulatory reasons.{% endtrans %}
+            {%- elif retention._value == 'fixedPeriod' -%}
+              {%- set publishedDataHowLongFixed = retention.period._value -%}
+              <span class="separator">&ndash;</span> {% if publishedDataHowLongFixed %}{% trans period=(publishedDataHowLongFixed|trim|dot) %}This data set will be kept available for a fixed period (prepaid) of {{ period }}{% endtrans %}{% else %}{% trans %}This data set will be kept available for a fixed period (prepaid).{% endtrans %}{% endif %}
             {%- endif -%}
-            {%- if publishedDataMetadataPersistentAUuid == uuids.publishedDataMetadataPersistentYesAUuid %}
-              <span class="separator">&ndash;</span> The metadata will be available even when the data no longer exists.
+            {%- if metadataPersistent %}
+              <span class="separator">&ndash;</span> {% trans %}The metadata will be available even when the data no longer exists.{% endtrans %}
             {%- endif -%}
           {%- endif -%}
         </li>
       {%- endfor -%}
       </ul>
-      </p>
+    {%- endif -%}
+
+    {# Licences #}
+    {%- if assignsLicence._value is false -%}
+      <p>{% trans %}We will not assign licences to our datasets.{% endtrans %}</p>
+    {%- elif assignsLicence._value is true -%}
+      {%- set licenceAtAllTime = assignsLicence.atAllTime._value -%}
+      {%- if licenceAtAllTime is true -%}
+        <p>{% trans %}We will assign a licence to each of our datasets and store the licences with the data at all times.{% endtrans %}</p>
+      {%- elif licenceAtAllTime is false -%}
+        <p>{% trans %}We will assign a licence to each of our datasets, but the licences will not be stored with the data at all times.{% endtrans %}</p>
+      {%- else -%}
+        <p>{% trans %}We will assign a licence to each of our datasets.{% endtrans %}</p>
+      {%- endif -%}
+    {%- endif -%}
+
+    {# Where restrictions on the usage are kept #}
+    {%- if whereRestrictions._value == 'registry' -%}
+      <p>{% trans %}We will keep any applicable restrictions on the usage of the data in a specialised registry or catalogue.{% endtrans %}</p>
+    {%- elif whereRestrictions._value == 'dms' -%}
+      <p>{% trans %}We will keep any applicable restrictions on the usage of the data closely attached to the data in the data management system.{% endtrans %}</p>
+    {%- elif whereRestrictions._value == 'folder' -%}
+      <p>{% trans %}We will keep any applicable restrictions on the usage of the data in the same folder as the data.{% endtrans %}</p>
+    {%- elif whereRestrictions._value == 'other' -%}
+      {%- set whereRestrictionsOther = whereRestrictions.other._value -%}
+      {%- if whereRestrictionsOther -%}
+        {% call macros.para() %}{% trans value=(whereRestrictionsOther|markdown) %}We will keep any applicable restrictions on the usage of the data as follows: {{ value }}{% endtrans %}{% endcall %}
+      {%- else -%}
+        <p>{% trans %}We will keep any applicable restrictions on the usage of the data in another way.{% endtrans %}</p>
+      {%- endif -%}
+    {%- endif -%}
+
+    {# Data use restrictions #}
+    {%- if useRestrictions._value is false -%}
+      <p>{% trans %}There will be no restrictions on the use of the data.{% endtrans %}</p>
+    {%- elif useRestrictions._value is true -%}
+      {%- set restrictionReasons = [] -%}
+      {%- set restrictionCodes = useRestrictions.restrictions|map(attribute='_value')|list -%}
+      {%- if 'gdpr' in restrictionCodes -%}
+        {%- do restrictionReasons.append(_("the GDPR")) -%}
+      {%- endif -%}
+      {%- if 'ethics' in restrictionCodes -%}
+        {%- do restrictionReasons.append(_("the ethical approval")) -%}
+      {%- endif -%}
+      {%- if 'consent' in restrictionCodes -%}
+        {%- do restrictionReasons.append(_("restrictions in the consent")) -%}
+      {%- endif -%}
+      {%- if 'other' in restrictionCodes -%}
+        {%- do restrictionReasons.append(_("other reasons")) -%}
+      {%- endif -%}
+      {%- if restrictionReasons|length > 0 -%}
+        {#- TRANSLATORS: %(reasons)s is an enumeration of the GDPR, the ethical approval, restrictions in the consent, and other reasons -#}
+        <p>{{ _("There will be restrictions on the use of the data arising from %(reasons)s.", reasons=macros.joinAnd(restrictionReasons)) }}</p>
+      {%- else -%}
+        <p>{% trans %}There will be restrictions on the use of the data.{% endtrans %}</p>
+      {%- endif -%}
+      {%- set restrictionsDescription = useRestrictions.description._value -%}
+      {%- if restrictionsDescription -%}
+        {% call macros.para() %}{% trans value=(restrictionsDescription|markdown) %}The restrictions are as follows: {{ value }}{% endtrans %}{% endcall %}
+      {%- endif -%}
+    {%- endif -%}
+
+    {# Data dictionary #}
+    {%- if createsDictionary._value is true -%}
+      <p>{% trans %}We will create a data dictionary describing the variables in our data.{% endtrans %}</p>
+    {%- elif createsDictionary._value is false -%}
+      <p>{% trans %}We will not create a data dictionary for our data.{% endtrans %}</p>
     {%- endif -%}
 
     {# Measure quality #}
     {%- set measuredQuality = [] -%}
-    {%- set measuredPath = [uuids.creatingCUuid, uuids.measuredQUuid]|reply_path -%}
-    {%- set measuredAUuid = repliesMap[measuredPath]|reply_str_value -%}
-    {%- if measuredAUuid == uuids.measuredYesAUuid -%}
-      {%- set measuredDataPath = [measuredPath, uuids.measuredYesAUuid, uuids.measuredDataQUuid]|reply_path -%}
-      {%- set measuredDataItems = repliesMap[measuredDataPath]|reply_items -%}
+    {%- if measured._value is true -%}
       {# Measured datasets #}
-      {%- for datasetItem in measuredDataItems -%}
-        {%- set pathPrefix = [measuredDataPath, datasetItem]|reply_path -%}
-        {%- set mdNamePath = [pathPrefix, uuids.measuredDataNameQUuid]|reply_path -%}
-        {%- set mdName = repliesMap[mdNamePath]|reply_str_value -%}
-        {%- set mdQualityPath = [pathPrefix, uuids.mdQualityQUuid]|reply_path -%}
-        {%- set mdQualityAUuid = repliesMap[mdQualityPath]|reply_str_value -%}
-        {%- if mdName and mdQualityAUuid == uuids.mdQualityYesAUuid -%}
-          {%- set mdQCalibrateAUuid = repliesMap[[mdQualityPath, mdQualityAUuid, uuids.mdQualityCalibrateQUuid]|reply_path]|reply_str_value -%}
-          {%- set mdQRepeatAUuid = repliesMap[[mdQualityPath, mdQualityAUuid, uuids.mdQualityRepeatQUuid]|reply_path]|reply_str_value -%}
-          {%- set mdQStdAUuid = repliesMap[[mdQualityPath, mdQualityAUuid, uuids.mdQualityStdQUuid]|reply_path]|reply_str_value -%}
-          {%- set mdQValidAUuid = repliesMap[[mdQualityPath, mdQualityAUuid, uuids.mdQualityValidQUuid]|reply_path]|reply_str_value -%}
-          {%- set mdQPeerAUuid = repliesMap[[mdQualityPath, mdQualityAUuid, uuids.mdQualityPeerQUuid]|reply_path]|reply_str_value -%}
-          {%- set mdQVocabAUuid = repliesMap[[mdQualityPath, mdQualityAUuid, uuids.mdQualityVocabQUuid]|reply_path]|reply_str_value -%}
-          {%- set mdQConsistencyAUuid = repliesMap[[mdqPrefix, uuids.mdQualityConsistencyQUuid]|reply_path]|reply_str_value -%}
-          {%- set mdQOtherPath = [mdQualityPath, mdQualityAUuid, uuids.mdQualityOtherQUuid]|reply_path -%}
-          {%- set mdQOtherAUuid = repliesMap[mdQOtherPath]|reply_str_value -%}
-          {%- set mdQOther = repliesMap[[mdQOtherPath, mdQOtherAUuid, uuids.mdQualityOtherYesQUuid]|reply_path]|reply_str_value -%}
-          {%- set qCalibrate = mdQCalibrateAUuid == uuids.mdQualityCalibrateYesAUuid -%}
-          {%- set qRepeat = mdQRepeatAUuid == uuids.mdQualityRepeatYesAUuid -%}
-          {%- set qStd = mdQStdAUuid == uuids.mdQualityStdYesAUuid -%}
-          {%- set qValid = mdQValidAUuid == uuids.mdQualityValidYesAUuid -%}
-          {%- set qPeer = mdQPeerAUuid == uuids.mdQualityPeerYesAUuid -%}
-          {%- set qVocab = mdQVocabAUuid == uuids.mdQualityVocabYesAUuid -%}
-          {%- set qConsistency = mdQConsistencyAUuid == uuids.mdQualityConsistencyYesAUuid -%}
-          {%- set qOther = mdQOtherAUuid == uuids.mdQualityOtherYesAUuid  -%}
+      {%- for measuredDataset in measured.datasets -%}
+        {%- set mdName = measuredDataset.dataset._value -%}
+        {%- set quality = measuredDataset.hasQualityProcesses -%}
+        {%- if mdName and quality._value is true -%}
+          {%- set mdQOther = quality.other.other._value -%}
+          {%- set qCalibrate = quality.calibration._value is true -%}
+          {%- set qRepeat = quality.repeat._value is true -%}
+          {%- set qStd = quality.standardised._value is true -%}
+          {%- set qValid = quality.validation._value is true -%}
+          {%- set qPeer = quality.peerReview._value is true -%}
+          {%- set qVocab = quality.vocabularies._value is true -%}
+          {%- set qConsistency = quality.consistency._value is true -%}
+          {%- set qOther = quality.other._value is true -%}
           {%- if qCalibrate or qRepeat or qStd or qValid or qPeer or qVocab or qConsistency or qOther -%}
             {%- do measuredQuality.append({
               'name': mdName,
@@ -94,20 +149,20 @@
         {%- endif -%}
       {%- endfor -%}
       {%- if measuredQuality|length > 0 -%}
-      <p>The following instrument datasets acquired in the {{globals.projects}} will use the following quality processes:</p>
+      <p>{% trans count=globals.projectsCount %}The following instrument datasets acquired in the project will use the following quality processes:{% pluralize %}The following instrument datasets acquired in the projects will use the following quality processes:{% endtrans %}</p>
       <ul>
       {%- for item in measuredQuality -%}
         <li>
             <strong>{{ item.name }}</strong>
             <ul>
-              {% if item.calibrate %}<li>Calibrating measurements</li>{% endif %}
-              {% if item.repeat %}<li>Repeat samples / measurements</li>{% endif %}
-              {% if item.std %}<li>Standardized data capture / recording</li>{% endif %}
-              {% if item.valid %}<li>Data Entry validation</li>{% endif %}
-              {% if item.peer %}<li>Data peer review</li>{% endif %}
-              {% if item.vocab %}<li>Use of controlled vocabularies</li>{% endif %}
-              {% if item.consistency %}<li>Measuring samples for which the outcome is known to monitor consistency</li>{% endif %}
-              {% if item.other %}<li>Other quality processes{{ ": " ~ item.othertxt if item.othertxt else "" }}</li>{% endif %}
+              {% if item.calibrate %}<li>{% trans %}Calibrating measurements{% endtrans %}</li>{% endif %}
+              {% if item.repeat %}<li>{% trans %}Repeat samples / measurements{% endtrans %}</li>{% endif %}
+              {% if item.std %}<li>{% trans %}Standardized data capture / recording{% endtrans %}</li>{% endif %}
+              {% if item.valid %}<li>{% trans %}Data entry validation{% endtrans %}</li>{% endif %}
+              {% if item.peer %}<li>{% trans %}Data peer review{% endtrans %}</li>{% endif %}
+              {% if item.vocab %}<li>{% trans %}Use of controlled vocabularies{% endtrans %}</li>{% endif %}
+              {% if item.consistency %}<li>{% trans %}Measuring samples for which the outcome is known to monitor consistency{% endtrans %}</li>{% endif %}
+              {% if item.other %}<li>{% trans value=(": " ~ item.othertxt|markdown if item.othertxt else "") %}Other quality processes{{ value }}{% endtrans %}</li>{% endif %}
             </ul>
         </li>
       {%- endfor -%}
@@ -115,170 +170,209 @@
       {%- endif -%}
     {%- endif -%}
 
+    {# Monitoring data integrity #}
+    {%- if monitorIntegrity._value is false -%}
+      <p>{% trans %}We will not monitor the integrity of the data once it has been collected.{% endtrans %}</p>
+    {%- elif monitorIntegrity._value is true -%}
+      {%- set integritySentences = [_("We will monitor the integrity of the data once it has been collected.")] -%}
+      {%- if monitorIntegrity.checksums._value is true -%}
+        {%- do integritySentences.append(_("We will keep a master list with checksums of the verified data.")) -%}
+      {%- elif monitorIntegrity.checksums._value is false -%}
+        {%- do integritySentences.append(_("We will not keep a master list with checksums of the data.")) -%}
+      {%- endif -%}
+      {%- if monitorIntegrity.detectSwaps._value is true -%}
+        {%- do integritySentences.append(_("We will define a way to detect file or sample swaps, e.g. by measuring something independently.")) -%}
+      {%- elif monitorIntegrity.detectSwaps._value is false -%}
+        {%- do integritySentences.append(_("We will not define a specific way to detect file or sample swaps.")) -%}
+      {%- endif -%}
+      <p>{{ integritySentences|join(" ") }}</p>
+    {%- endif -%}
+
     {# Can open data #}
-    {%- set openImmediatelyPath = [uuids.accessCUuid, uuids.openImmediatelyQUuid]|reply_path -%}
-    {%- set openImmediatelyAUuid = repliesMap[openImmediatelyPath]|reply_str_value -%}
-    {%- if openImmediatelyAUuid == uuids.openImmediatelyYesAUuid -%}
-      <p>As stated already in Section 2.2, all of our data can become completely open over time.</p>
-    {%- elif openImmediatelyAUuid == uuids.openImmediatelyNoAUuid -%}
-      <p>As explained in Section 2.2, our data cannot become completely open.</p>
+    {%- if allOpen._value is true -%}
+      <p>{% trans %}As stated already in Section 2.2, all of our data can become completely open over time.{% endtrans %}</p>
+    {%- elif allOpen._value is false -%}
+      <p>{% trans %}As explained in Section 2.2, our data cannot become completely open.{% endtrans %}</p>
 
       {%- set notOpenSentences = [] -%}
       {%- set notOpenSentencesIP = [] -%}
       {%- set notOpenSentencesDP = [] -%}
-      {%- set notOpenLegalReasonsPath = [openImmediatelyPath, uuids.openImmediatelyNoAUuid, uuids.notOpenLegalReasonsQUuid]|reply_path -%}
-      {%- set notOpenLegalReasonsAUuid = repliesMap[notOpenLegalReasonsPath]|reply_str_value -%}
-      {%- if notOpenLegalReasonsAUuid == uuids.notOpenLegalReasonsYesAUuid -%}
-        {%- set legalPrivacyPath = [notOpenLegalReasonsPath, uuids.notOpenLegalReasonsYesAUuid, uuids.legalPrivacyQUuid]|reply_path -%}
-        {%- set legalPrivacyAUuid = repliesMap[legalPrivacyPath]|reply_str_value -%}
-        {%- if legalPrivacyAUuid == uuids.legalPrivacyYesAUuid -%}
-          {%- set legalPrivacyWherePath = [legalPrivacyPath, uuids.legalPrivacyYesAUuid, uuids.legalPrivacyWhereQUuid]|reply_path -%}
-          {%- set legalPrivacyWhereAUuid = repliesMap[legalPrivacyWherePath]|reply_str_value -%}
-          {%- set legalPrivacyPseudoPath = [legalPrivacyPath, uuids.legalPrivacyYesAUuid, uuids.legalPrivacyPseudoQUuid]|reply_path -%}
-          {%- set legalPrivacyPseudoAUuid = repliesMap[legalPrivacyPseudoPath]|reply_str_value -%}
-          {%- set legalPrivacyAnonPath = [legalPrivacyPath, uuids.legalPrivacyYesAUuid, uuids.legalPrivacyAnonQUuid]|reply_path -%}
-          {%- set legalPrivacyAnonAUuid = repliesMap[legalPrivacyAnonPath]|reply_str_value -%}
-          {%- set legalPrivacyAggrPath = [legalPrivacyPath, uuids.legalPrivacyYesAUuid, uuids.legalPrivacyAggrQUuid]|reply_path -%}
-          {%- set legalPrivacyAggrAUuid = repliesMap[legalPrivacyAggrPath]|reply_str_value -%}
+      {%- set legalReasons = allOpen.legalReasons -%}
+      {%- if legalReasons._value is true -%}
+        {%- set legalPrivacy = legalReasons.privacyReasons -%}
+        {%- if legalPrivacy._value is true -%}
+          {%- set legalPrivacyWhere = legalPrivacy.storageRestrictions._value -%}
+          {%- set legalPrivacyPseudo = legalPrivacy.pseudonymization._value -%}
+          {%- set legalPrivacyAnon = legalPrivacy.anonymisation._value -%}
+          {%- set legalPrivacyAggr = legalPrivacy.aggregation._value -%}
 
-          {%- if legalPrivacyWhereAUuid == uuids.legalPrivacyWhereNoAUuid -%}
-            {%- do notOpenSentences.append("There are no restrictions on where the data need to be stored related to the privacy reasons.") -%}
-          {%- elif legalPrivacyWhereAUuid == uuids.legalPrivacyEuAUuid -%}
-            {%- do notOpenSentences.append("Due to privacy reasons, the data must stay in the EU.") -%}
-          {%- elif legalPrivacyWhereAUuid == uuids.legalPrivacyCountryAUuid -%}
-            {%- do notOpenSentences.append("Due to privacy reasons, the data must stay in the same country.") -%}
-          {%- elif legalPrivacyWhereAUuid == uuids.legalPrivacyInstituteAUuid -%}
-            {%- do notOpenSentences.append("Due to privacy reasons, the data must stay in the same institute.") -%}
+          {%- if legalPrivacyWhere == 'none' -%}
+            {%- do notOpenSentences.append(_("There are no restrictions on where the data need to be stored for privacy reasons.")) -%}
+          {%- elif legalPrivacyWhere == 'eu' -%}
+            {%- do notOpenSentences.append(_("Due to privacy reasons, the data must stay in the EU.")) -%}
+          {%- elif legalPrivacyWhere == 'country' -%}
+            {%- do notOpenSentences.append(_("Due to privacy reasons, the data must stay in the same country.")) -%}
+          {%- elif legalPrivacyWhere == 'institute' -%}
+            {%- do notOpenSentences.append(_("Due to privacy reasons, the data must stay in the same institute.")) -%}
           {%- endif -%}
           {%- set privacyCanUse = [] -%}
           {%- set privacyCannotUse = [] -%}
-          {%- if legalPrivacyPseudoAUuid == uuids.legalPrivacyPseudoNoAUuid -%}
-            {%- do privacyCannotUse.append("pseudonymization") -%}
-          {%- elif legalPrivacyPseudoAUuid == uuids.legalPrivacyPseudoYesAUuid -%}
-            {%- do privacyCanUse.append("pseudonymization") -%}
+          {%- if legalPrivacyPseudo is false -%}
+            {%- do privacyCannotUse.append(_("pseudonymization")) -%}
+          {%- elif legalPrivacyPseudo is true -%}
+            {%- do privacyCanUse.append(_("pseudonymization")) -%}
           {%- endif -%}
-          {%- if legalPrivacyAnonAUuid == uuids.legalPrivacyAnonNoAUuid -%}
-            {%- do privacyCannotUse.append("anonymization") -%}
-          {%- elif legalPrivacyAnonAUuid == uuids.legalPrivacyAnonYesAUuid -%}
-            {%- do privacyCanUse.append("anonymization") -%}
+          {%- if legalPrivacyAnon is false -%}
+            {%- do privacyCannotUse.append(_("anonymization")) -%}
+          {%- elif legalPrivacyAnon is true -%}
+            {%- do privacyCanUse.append(_("anonymization")) -%}
           {%- endif -%}
-          {%- if legalPrivacyAggrAUuid == uuids.legalPrivacyAggrNoAUuid -%}
-            {%- do privacyCannotUse.append("data aggregation") -%}
-          {%- elif legalPrivacyAggrAUuid == uuids.legalPrivacyAggrYesAUuid -%}
-            {%- do privacyCanUse.append("data aggregation") -%}
-          {%- endif -%}
-
-          {%- if privacyCanUse|length == 1 -%}
-            {%- do notOpenSentences.append("We can use " ~ privacyCanUse[0] ~ " to make the data more openly available.") -%}
-          {%- elif privacyCanUse|length == 2 -%}
-            {%- do notOpenSentences.append("We can use " ~ privacyCanUse[0] ~ " and " ~ privacyCanUse[1] ~ " to make the data more openly available.") -%}
-          {%- elif privacyCanUse|length == 3 -%}
-            {%- do notOpenSentences.append("We can use " ~ privacyCanUse[0] ~ ", " ~ privacyCanUse[1] ~ ", and " ~ privacyCanUse[2] ~ " to make the data more openly available.") -%}
+          {%- if legalPrivacyAggr is false -%}
+            {%- do privacyCannotUse.append(_("data aggregation")) -%}
+          {%- elif legalPrivacyAggr is true -%}
+            {%- do privacyCanUse.append(_("data aggregation")) -%}
           {%- endif -%}
 
-          {%- set privacyCannotUseStart = "We cannot use " if privacyCanUse|length == 0 else "But we cannot use " -%}
-          {%- if privacyCannotUse|length == 1 -%}
-            {%- do notOpenSentences.append(privacyCannotUseStart ~ privacyCannotUse[0] ~ " to make the data more openly available.") -%}
-          {%- elif privacyCannotUse|length == 2 -%}
-            {%- do notOpenSentences.append(privacyCannotUseStart ~ "neither " ~ privacyCannotUse[0] ~ " nor " ~ privacyCannotUse[1] ~ " to make the data more openly available.") -%}
-          {%- elif privacyCannotUse|length == 3 -%}
-            {%- do notOpenSentences.append(privacyCannotUseStart ~ "neither " ~ privacyCannotUse[0] ~ " nor " ~ privacyCannotUse[1] ~ ", nor " ~ privacyCannotUse[2] ~ " to make the data more openly available.") -%}
+          {#- TRANSLATORS: %(methods)s is an enumeration of pseudonymization, anonymization, and data aggregation -#}
+          {%- if privacyCanUse|length > 0 -%}
+            {%- do notOpenSentences.append(_("We can use %(methods)s to make the data more openly available.", methods=macros.joinAnd(privacyCanUse))) -%}
+          {%- endif -%}
+          {%- if privacyCannotUse|length == 1 and privacyCanUse|length == 0 -%}
+            {%- do notOpenSentences.append(_("We cannot use %(method)s to make the data more openly available.", method=privacyCannotUse[0])) -%}
+          {%- elif privacyCannotUse|length == 1 -%}
+            {%- do notOpenSentences.append(_("But we cannot use %(method)s to make the data more openly available.", method=privacyCannotUse[0])) -%}
+          {%- elif privacyCannotUse|length > 1 and privacyCanUse|length == 0 -%}
+            {%- do notOpenSentences.append(_("We can use neither %(methods)s to make the data more openly available.", methods=macros.joinNor(privacyCannotUse))) -%}
+          {%- elif privacyCannotUse|length > 1 -%}
+            {%- do notOpenSentences.append(_("But we can use neither %(methods)s to make the data more openly available.", methods=macros.joinNor(privacyCannotUse))) -%}
           {%- endif -%}
 
-          {%- if legalPrivacyPseudoAUuid == uuids.legalPrivacyPseudoYesAUuid -%}
-            {%- set legalPrivacyPseudoPartyPath = [legalPrivacyPseudoPath, legalPrivacyPseudoAUuid, uuids.legalPrivacyPseudoPartyQUuid]|reply_path -%}
-            {%- set legalPrivacyPseudoPartyAUuid = repliesMap[legalPrivacyPseudoPartyPath]|reply_str_value -%}
-            {%- if legalPrivacyPseudoPartyAUuid == uuids.legalPrivacyPseudoPartyNoAUuid -%}
-              {%- do notOpenSentences.append("For pseudonymization, we cannot make use of an existing 'trusted third party'.") -%}
-            {%- elif legalPrivacyPseudoPartyAUuid == uuids.legalPrivacyPseudoPartyYesAUuid -%}
-              {%- do notOpenSentences.append("For pseudonymization, we can make use of an existing 'trusted third party'.") -%}
+          {%- if legalPrivacyPseudo is true -%}
+            {%- set legalPrivacyPseudoParty = legalPrivacy.pseudonymization.trustedThirdParty._value -%}
+            {%- if legalPrivacyPseudoParty is false -%}
+              {%- do notOpenSentences.append(_("For pseudonymization, we cannot make use of an existing 'trusted third party'.")) -%}
+            {%- elif legalPrivacyPseudoParty is true -%}
+              {%- do notOpenSentences.append(_("For pseudonymization, we can make use of an existing 'trusted third party'.")) -%}
             {%- endif -%}
           {%- endif -%}
 
           {# Access to private data #}
-          {%- set personalDataManagedAccessQUuid = [legalPrivacyPath, uuids.legalPrivacyYesAUuid, uuids.notOpenLegalReasonsPrivacyAccessQUuid ]|reply_path -%}
-          {%- set personalDataManagedAccessReply = repliesMap[personalDataManagedAccessQUuid]|reply_str_value -%}
+          {%- set personalDataManagedAccessReply = legalPrivacy.procedure._value -%}
           {%- if personalDataManagedAccessReply -%}
-            <p>There is a procedure for users to access private data as follows: {{personalDataManagedAccessReply|dot}}</p>
+            {% call macros.para() %}{% trans value=(personalDataManagedAccessReply|trim|dot) %}There is a procedure for users to access private data as follows: {{ value }}{% endtrans %}{% endcall %}
           {%- endif -%}
 
         {%- endif -%}
         
-        {%- set legalIpPath = [notOpenLegalReasonsPath, uuids.notOpenLegalReasonsYesAUuid, uuids.legalIpQUuid]|reply_path -%}
-        {%- set legalIpAUuid = repliesMap[legalIpPath]|reply_str_value -%}
-        {%- if legalIpAUuid == uuids.legalIpNoAUuid -%}
-          {%- do notOpenSentencesIP.append("There are no IP reasons why our data can not be open.") -%}
-        {%- elif legalIpAUuid == uuids.legalIpYesAUuid -%}
-          {%- do notOpenSentencesIP.append("There are IP reasons why our data can not be open.") -%}
+        {%- set legalIp = legalReasons.ipReasons -%}
+        {%- if legalIp._value is false -%}
+          {%- do notOpenSentencesIP.append(_("There are no IP reasons why our data cannot be open.")) -%}
+        {%- elif legalIp._value is true -%}
+          {%- do notOpenSentencesIP.append(_("There are IP reasons why our data cannot be open.")) -%}
         
-          {%- set legalIpClearPath = [legalIpPath, uuids.legalIpYesAUuid, uuids.legalIpClearQUuid]|reply_path -%}
-          {%- set legalIpClearAUuid = repliesMap[legalIpClearPath]|reply_str_value -%}
-          {%- set legalIpPowerPath = [legalIpPath, uuids.legalIpYesAUuid, uuids.legalIpPowerQUuid]|reply_path -%}
-          {%- set legalIpPowerAUuid = repliesMap[legalIpPowerPath]|reply_str_value -%}
-
-          {%- if legalIpClearAUuid == uuids.legalIpClearYesAUuid -%}
-            {%- do notOpenSentencesIP.append("It is clear who owns data and documents.") -%}
+          {%- if legalIp.clearOwnership._value is true -%}
+            {%- do notOpenSentencesIP.append(_("It is clear who owns data and documents.")) -%}
           {%- endif -%}
-          {%- if legalIpPowerAUuid == uuids.legalIpPowerYesAUuid -%}
-            {%- do notOpenSentencesDP.append("Someone will be given the decision power to move documents or data to a new place after the " ~ globals.projects ~ " has finished.") -%}
+          {%- if legalIp.powerToMove._value is true -%}
+            {%- do notOpenSentencesDP.append(ngettext("Someone will be given the decision power to move documents or data to a new place after the project has finished.", "Someone will be given the decision power to move documents or data to a new place after the projects have finished.", globals.projectsCount)) -%}
           {%- endif -%}
         {%- endif -%}
       {%- endif -%}
-      <p>{{ notOpenSentences|join(" ") }}</p>
-      <p>{{ notOpenSentencesIP|join(" ") }}</p>
-      <p>{{ notOpenSentencesDP|join(" ") }}</p>
+      {%- if notOpenSentences|length > 0 -%}
+        <p>{{ notOpenSentences|join(" ") }}</p>
+      {%- endif -%}
+      {%- if notOpenSentencesIP|length > 0 -%}
+        <p>{{ notOpenSentencesIP|join(" ") }}</p>
+      {%- endif -%}
+      {%- if notOpenSentencesDP|length > 0 -%}
+        <p>{{ notOpenSentencesDP|join(" ") }}</p>
+      {%- endif -%}
+    {%- endif -%}
+
+    {# Reference data #}
+    {%- if referenceData._value is false -%}
+      <p>{% trans %}None of our data will form a reference data set for future research by others.{% endtrans %}</p>
+    {%- elif referenceData._value is true -%}
+      <p>{% trans %}Some of our data will form a reference data set for future research by others.{% endtrans %}</p>
+      {%- set refOwnership = referenceData.ownership._value -%}
+      {%- if refOwnership -%}
+        {% call macros.para() %}{% trans value=(refOwnership|markdown) %}The ownership of the reference data and who will be allowed to use it are as follows: {{ value }}{% endtrans %}{% endcall %}
+      {%- endif -%}
+      {%- set refMaintenance = referenceData.maintenance._value -%}
+      {%- if refMaintenance -%}
+        {% call macros.para() %}{% trans value=(refMaintenance|markdown) %}We will maintain the reference data as follows: {{ value }}{% endtrans %}{% endcall %}
+      {%- endif -%}
+      {%- set refRelease = referenceData.releaseSchedule._value -%}
+      {%- if refRelease -%}
+        {% call macros.para() %}{% trans value=(refRelease|markdown) %}The reference data will be released as follows: {{ value }}{% endtrans %}{% endcall %}
+      {%- endif -%}
+      {%- set refLicense = referenceData.standardLicense -%}
+      {%- if refLicense._value is true -%}
+        {%- set refLicenseName = macros.license(refLicense.license)|trim -%}
+        {%- if refLicenseName -%}
+          <p>{% trans license=refLicenseName %}The reference data will be available under the standard licence {{ license }}.{% endtrans %}</p>
+        {%- else -%}
+          <p>{% trans %}The reference data will be available under a standard licence.{% endtrans %}</p>
+        {%- endif -%}
+      {%- elif refLicense._value is false -%}
+        {%- set refConditions = refLicense.conditions._value -%}
+        {%- if refConditions -%}
+          {% call macros.para() %}{% trans value=(refConditions|markdown) %}The reference data will not be available under a standard licence; the conditions for use will be as follows: {{ value }}{% endtrans %}{% endcall %}
+        {%- else -%}
+          <p>{% trans %}The reference data will not be available under a standard licence.{% endtrans %}</p>
+        {%- endif -%}
+      {%- endif -%}
+      {%- set refRepository = referenceData.fromRepository -%}
+      {%- if refRepository._value is true -%}
+        {%- set refRepositoryName = macros.fairsharing(refRepository.repository)|trim -%}
+        {%- if refRepositoryName -%}
+          <p>{% trans repository=refRepositoryName %}The reference data will be available from the existing repository {{ repository }}.{% endtrans %}</p>
+        {%- else -%}
+          <p>{% trans %}The reference data will be available from an existing repository.{% endtrans %}</p>
+        {%- endif -%}
+      {%- elif refRepository._value is false -%}
+        {%- set refWhere = refRepository.where._value -%}
+        {%- if refWhere -%}
+          {% call macros.para() %}{% trans value=(refWhere|markdown) %}The reference data will not be available from an existing repository; we will make it available as follows: {{ value }}{% endtrans %}{% endcall %}
+        {%- else -%}
+          <p>{% trans %}The reference data will not be available from an existing repository.{% endtrans %}</p>
+        {%- endif -%}
+      {%- endif -%}
     {%- endif -%}
 
     {# Cold storage #}
-    {%- set coldStoragePath = [uuids.preservingCUuid, uuids.coldStorageQUuid]|reply_path -%}
-    {%- set coldStorageAUuid = repliesMap[coldStoragePath]|reply_str_value -%}
-    {%- if coldStorageAUuid == uuids.coldStorageNoAUuid -%}
-      <p>We do not plan to be archiving data in <em>cold storage</em> systems for long-term preservation already during the {{globals.projects}}.</p>
-    {%- elif coldStorageAUuid == uuids.coldStorageYesAUuid -%}
-      {%- set coldStorageReusablePath = [coldStoragePath, uuids.coldStorageYesAUuid, uuids.coldStorageReusableQUuid]|reply_path -%}
-      {%- set coldStorageReusableAUuid = repliesMap[coldStorageReusablePath]|reply_str_value -%}
-      {%- if coldStorageReusableAUuid == uuids.coldStorageReusableNoAUuid -%}
-        <p>We will be archiving data in <em>cold storage</em> systems for long-term preservation already during the {{globals.projects}}.</p>
-      {%- elif coldStorageReusableAUuid == uuids.coldStorageReusableYesAUuid -%}
-        <p>We will be archiving data in <em>cold storage</em> systems for long-term preservation already during the {{globals.projects}}. The data are expected to remain interpretable and reusable over time.</p>
+    {%- if coldStorage._value is false -%}
+      <p>{% trans count=globals.projectsCount %}We do not plan to be archiving data in <em>cold storage</em> systems for long-term preservation already during the project.{% pluralize %}We do not plan to be archiving data in <em>cold storage</em> systems for long-term preservation already during the projects.{% endtrans %}</p>
+    {%- elif coldStorage._value is true -%}
+      {%- set coldStorageReusable = coldStorage.longTermUnderstandable._value -%}
+      {%- if coldStorageReusable is false -%}
+        <p>{% trans count=globals.projectsCount %}We will be archiving data in <em>cold storage</em> systems for long-term preservation already during the project.{% pluralize %}We will be archiving data in <em>cold storage</em> systems for long-term preservation already during the projects.{% endtrans %}</p>
+      {%- elif coldStorageReusable is true -%}
+        <p>{% trans count=globals.projectsCount %}We will be archiving data in <em>cold storage</em> systems for long-term preservation already during the project. The data are expected to remain interpretable and reusable over time.{% pluralize %}We will be archiving data in <em>cold storage</em> systems for long-term preservation already during the projects. The data are expected to remain interpretable and reusable over time.{% endtrans %}</p>
       {%- endif -%}
     {%- endif -%}
 
     {# Validating the integrity of the results #}
-    {%- set validIntegrityPath = [uuids.processingCUuid, uuids.validIntegrityQUuid]|reply_path -%}
-    {%- set validIntegrityAUuid = repliesMap[validIntegrityPath]|reply_str_value -%}
-    {%- if validIntegrityAUuid == uuids.validIntegrityExploreAUuid -%}
-      {%- set viPrefix = [validIntegrityPath, uuids.validIntegrityExploreAUuid]|reply_path -%}
-      {%- set validIntegritySeveralTimesPath = [viPrefix, uuids.validIntegritySeveralTimesQUuid]|reply_path -%}
-      {%- set validIntegritySeveralTimesAUuid = repliesMap[validIntegritySeveralTimesPath]|reply_str_value -%}
-      {%- set validIntegrityInstrumentPath = [viPrefix, uuids.validIntegrityInstrumentQUuid]|reply_path -%}
-      {%- set validIntegrityInstrumentAUuid = repliesMap[validIntegrityInstrumentPath]|reply_str_value -%}
-      {%- set validIntegrityDuplicatePath = [viPrefix, uuids.validIntegrityDuplicateQUuid]|reply_path -%}
-      {%- set validIntegrityDuplicateAUuid = repliesMap[validIntegrityDuplicatePath]|reply_str_value -%}
-      {%- set validIntegrityCatchPath = [viPrefix, uuids.validIntegrityCatchQUuid]|reply_path -%}
-      {%- set validIntegrityCatchAUuid = repliesMap[validIntegrityCatchPath]|reply_str_value -%}
+    {%- if validIntegrity._value == 'explore' -%}
 
       {%- set validateHow = [] -%}
-      {%- if validIntegritySeveralTimesAUuid == uuids.validIntegritySeveralTimesYesAUuid -%}
-        {%- do validateHow.append("We will run a subset of our jobs several times across the different compute infrastructures.") -%}
+      {%- if validIntegrity.acrossComputeInfrastructures._value is true -%}
+        {%- do validateHow.append(_("We will run a subset of our jobs several times across the different compute infrastructures.")) -%}
       {%- endif -%}
-      {%- if validIntegrityInstrumentAUuid == uuids.validIntegrityInstrumentYesAUuid -%}
-        {%- do validateHow.append("We will be instrumenting the tools into pipelines and workflows using automated tools.") -%}
+      {%- if validIntegrity.instrumentingPipelinesWorkflowsAutomatically._value is true -%}
+        {%- do validateHow.append(_("We will be instrumenting the tools into pipelines and workflows using automated tools.")) -%}
       {%- endif -%}
-      {%- if validIntegrityDuplicateAUuid == uuids.validIntegrityDuplicateYesAUuid -%}
-        {%- do validateHow.append("We will use independently developed duplicate tools or workflows for critical steps to reduce or eliminate human errors.") -%}
+      {%- if validIntegrity.independentDuplicateToolsWorkflows._value is true -%}
+        {%- do validateHow.append(_("We will use independently developed duplicate tools or workflows for critical steps to reduce or eliminate human errors.")) -%}
       {%- endif -%}
-      {%- if validIntegrityCatchAUuid == uuids.validIntegrityCatchYesAUuid -%}
-        {%- do validateHow.append("We will run part of the data set repeatedly to catch unexpected changes in results.") -%}
+      {%- if validIntegrity.runPartsRepeatedly._value is true -%}
+        {%- do validateHow.append(_("We will run part of the data set repeatedly to catch unexpected changes in results.")) -%}
       {%- endif -%}
       {%- if validateHow|length > 0 -%}
-      <p>To validate the integrity of the results, the following will be done:
-      
+      <p>{% trans %}To validate the integrity of the results, the following will be done:{% endtrans %}</p>
       <ul>
         {% for vh in validateHow -%}<li>{{ vh }}</li>{%- endfor -%}
       </ul>
-      
-      </p>
       {%- endif -%}
     {%- endif -%}
   </div>
